@@ -1,0 +1,13 @@
+target/
+node_modules/
+dist/
+coverage/
+.env
+*.log
+.idea/
+.vscode/
+*.iml
+.DS_Store
+frontend/test-results/
+frontend/playwright-report/
+load-tests/results/tmp/

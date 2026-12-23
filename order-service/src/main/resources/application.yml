@@ -1,0 +1,43 @@
+spring:
+  application:
+    name: order-service
+  config:
+    import: classpath:platform-defaults.yml
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:order_db}
+    username: ${DB_USER:fulfillops}
+    password: ${DB_PASSWORD:fulfillops}
+server:
+  port: ${SERVER_PORT:8084}
+fulfillops:
+  messaging:
+    enabled: true
+  catalog:
+    base-url: ${CATALOG_BASE_URL:http://localhost:8082}
+    connect-timeout: 1s
+    read-timeout: 2s
+  saga:
+    step-timeout: ${SAGA_STEP_TIMEOUT:30s}
+    max-attempts: ${SAGA_MAX_ATTEMPTS:5}
+    watchdog-interval-ms: ${SAGA_WATCHDOG_INTERVAL_MS:2000}
+resilience4j:
+  circuitbreaker:
+    instances:
+      catalog:
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        register-health-indicator: false
+        ignore-exceptions: com.fulfillops.common.error.ApiException
+  retry:
+    instances:
+      catalog:
+        max-attempts: 3
+        wait-duration: 150ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        ignore-exceptions:
+          - com.fulfillops.common.error.ApiException
+          - io.github.resilience4j.circuitbreaker.CallNotPermittedException

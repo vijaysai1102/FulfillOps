@@ -1,0 +1,120 @@
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 300ms
+      connect-timeout: 500ms
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${JWKS_URI:http://localhost:8081/.well-known/jwks.json}
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 1000
+            response-timeout: 5s
+          default-filters:
+            - DedupeResponseHeader=X-Correlation-Id, RETAIN_FIRST
+          routes:
+            - id: identity-service
+              uri: ${IDENTITY_URL:http://localhost:8081}
+              predicates: ["Path=/api/v1/auth/**,/api/v1/users/**,/api/v1/users,/api/v1/roles"]
+              filters: &resilience
+                - name: CircuitBreaker
+                - name: Retry
+                  args:
+                    retries: 2
+                    # Only reads are repeated. Repeating a write could apply it twice.
+                    methods: GET
+                    series: []
+                    exceptions: java.net.ConnectException
+                    backoff: {firstBackoff: 100ms, maxBackoff: 400ms, factor: 2}
+            - id: catalog-service
+              uri: ${CATALOG_URL:http://localhost:8082}
+              predicates: ["Path=/api/v1/products/**,/api/v1/products,/api/v1/categories/**,/api/v1/categories"]
+              filters: *resilience
+            - id: inventory-service
+              uri: ${INVENTORY_URL:http://localhost:8083}
+              predicates: ["Path=/api/v1/inventory/**,/api/v1/inventory,/api/v1/warehouses/**,/api/v1/warehouses,/api/v1/reports/inventory-summary"]
+              filters: *resilience
+            - id: order-service
+              uri: ${ORDER_URL:http://localhost:8084}
+              predicates: ["Path=/api/v1/orders/**,/api/v1/orders,/api/v1/reports/order-summary"]
+              filters: *resilience
+            - id: fulfillment-service
+              uri: ${FULFILLMENT_URL:http://localhost:8085}
+              predicates: ["Path=/api/v1/shipments/**,/api/v1/shipments,/api/v1/reports/fulfillment-summary"]
+              filters: *resilience
+            - {id: identity-docs, uri: "${IDENTITY_URL:http://localhost:8081}", predicates: ["Path=/docs/identity-service"], filters: ["SetPath=/v3/api-docs"]}
+            - {id: catalog-docs, uri: "${CATALOG_URL:http://localhost:8082}", predicates: ["Path=/docs/catalog-service"], filters: ["SetPath=/v3/api-docs"]}
+            - {id: inventory-docs, uri: "${INVENTORY_URL:http://localhost:8083}", predicates: ["Path=/docs/inventory-service"], filters: ["SetPath=/v3/api-docs"]}
+            - {id: order-docs, uri: "${ORDER_URL:http://localhost:8084}", predicates: ["Path=/docs/order-service"], filters: ["SetPath=/v3/api-docs"]}
+            - {id: fulfillment-docs, uri: "${FULFILLMENT_URL:http://localhost:8085}", predicates: ["Path=/docs/fulfillment-service"], filters: ["SetPath=/v3/api-docs"]}
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  # Set to "framework" only behind a trusted proxy; otherwise clients could forge their address.
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
+fulfillops:
+  rate-limit:
+    requests-per-second: ${RATE_LIMIT_RPS:50}
+    burst: ${RATE_LIMIT_BURST:100}
+    auth-requests-per-second: ${AUTH_RATE_LIMIT_RPS:2}
+    auth-burst: ${AUTH_RATE_LIMIT_BURST:20}
+  services:
+    identity-service: ${IDENTITY_URL:http://localhost:8081}
+    catalog-service: ${CATALOG_URL:http://localhost:8082}
+    inventory-service: ${INVENTORY_URL:http://localhost:8083}
+    order-service: ${ORDER_URL:http://localhost:8084}
+    fulfillment-service: ${FULFILLMENT_URL:http://localhost:8085}
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 6s
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  health:
+    redis:
+      # Rate limiting fails open, so a Redis outage must not take the gateway out of service.
+      enabled: false
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:logstash}
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - {name: identity-service, url: /docs/identity-service}
+      - {name: catalog-service, url: /docs/catalog-service}
+      - {name: inventory-service, url: /docs/inventory-service}
+      - {name: order-service, url: /docs/order-service}
+      - {name: fulfillment-service, url: /docs/fulfillment-service}
