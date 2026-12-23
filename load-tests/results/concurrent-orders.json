@@ -1,0 +1,40 @@
+{
+  "scenario": "concurrent-orders",
+  "label": "concurrent-orders",
+  "measuredAt": "2026-12-23T04:49:39.202Z",
+  "durationSeconds": 30,
+  "http": {
+    "requests": 200,
+    "failureRate": 0,
+    "averageMs": 1235.3331015000003,
+    "medianMs": 1421.05085,
+    "p95Ms": 1652.9636799999998,
+    "maxMs": 1964.0649,
+    "requestsPerSecond": null,
+    "checksPassedRate": 1
+  },
+  "processing": {
+    "orders": 200,
+    "statusCounts": {
+      "CONFIRMED": 50,
+      "FAILED": 150
+    },
+    "averageConfirmationSeconds": 3.18632178,
+    "p95ConfirmationSeconds": 4.0033233500000005,
+    "secondsToDrainAfterLoad": 3.176
+  },
+  "consumerLag": {
+    "maximum": 5,
+    "average": 2
+  },
+  "outboxPending": {
+    "maximum": 88,
+    "average": 47.25
+  },
+  "stock": {
+    "startingStock": 50,
+    "available": 0,
+    "reserved": 50,
+    "oversold": false
+  }
+}

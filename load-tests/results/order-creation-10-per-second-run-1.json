@@ -1,0 +1,34 @@
+{
+  "scenario": "order-creation",
+  "label": "order-creation-10-per-second-run-1",
+  "measuredAt": "2026-12-23T04:46:12.245Z",
+  "durationSeconds": 30,
+  "ordersPerSecond": 10,
+  "http": {
+    "requests": 301,
+    "failureRate": 0,
+    "averageMs": 222.95590199335544,
+    "medianMs": 134.5855,
+    "p95Ms": 727.9699,
+    "maxMs": 1202.8221,
+    "requestsPerSecond": 10.033333333333333,
+    "checksPassedRate": 1
+  },
+  "processing": {
+    "orders": 301,
+    "statusCounts": {
+      "CONFIRMED": 301
+    },
+    "averageConfirmationSeconds": 2.841661734219269,
+    "p95ConfirmationSeconds": 8.23403,
+    "secondsToDrainAfterLoad": 0.073
+  },
+  "consumerLag": {
+    "maximum": 58,
+    "average": 11.595744680851064
+  },
+  "outboxPending": {
+    "maximum": 17,
+    "average": 5.787234042553192
+  }
+}

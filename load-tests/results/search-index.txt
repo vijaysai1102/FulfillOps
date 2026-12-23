@@ -1,0 +1,49 @@
+ products 
+----------
+    50037
+
+  variant   | runs | average_ms | p95_ms 
+------------+------+------------+--------
+ with index |  100 |      6.636 |  9.586
+
+Plan with index
+                                                   QUERY PLAN                                                   
+----------------------------------------------------------------------------------------------------------------
+ Limit (actual time=4.926..4.930 rows=10 loops=1)
+   Buffers: shared hit=104
+   ->  Sort (actual time=4.924..4.926 rows=10 loops=1)
+         Sort Key: name, id
+         Sort Method: quicksort  Memory: 27kB
+         Buffers: shared hit=104
+         ->  Bitmap Heap Scan on products p (actual time=4.889..4.897 rows=10 loops=1)
+               Recheck Cond: (lower((((sku)::text || ' '::text) || (name)::text)) ~~ '%bench-01234%'::text)
+               Heap Blocks: exact=1
+               Buffers: shared hit=104
+               ->  Bitmap Index Scan on idx_products_search (actual time=4.847..4.848 rows=10 loops=1)
+                     Index Cond: (lower((((sku)::text || ' '::text) || (name)::text)) ~~ '%bench-01234%'::text)
+                     Buffers: shared hit=103
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.172 ms
+ Execution Time: 5.136 ms
+
+    variant    | runs | average_ms | p95_ms  
+---------------+------+------------+---------
+ without index |  100 |     53.142 | 108.620
+
+Plan without index
+                                              QUERY PLAN                                              
+------------------------------------------------------------------------------------------------------
+ Limit (actual time=36.084..36.087 rows=10 loops=1)
+   Buffers: shared hit=963
+   ->  Sort (actual time=36.082..36.084 rows=10 loops=1)
+         Sort Key: name, id
+         Sort Method: quicksort  Memory: 27kB
+         Buffers: shared hit=963
+         ->  Seq Scan on products p (actual time=9.248..36.060 rows=10 loops=1)
+               Filter: (lower((((sku)::text || ' '::text) || (name)::text)) ~~ '%bench-01234%'::text)
+               Rows Removed by Filter: 50027
+               Buffers: shared hit=963
+ Planning Time: 0.135 ms
+ Execution Time: 36.111 ms
+

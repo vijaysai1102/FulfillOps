@@ -1,0 +1,16 @@
+{
+  "scenario": "inventory-reservation",
+  "label": "inventory-reservation",
+  "measuredAt": "2026-12-23T04:56:17.046Z",
+  "durationSeconds": 30,
+  "http": {
+    "requests": 1917,
+    "failureRate": 0,
+    "averageMs": 314.9614899843509,
+    "medianMs": 250.8766,
+    "p95Ms": 705.4536799999995,
+    "maxMs": 2095.3832,
+    "requestsPerSecond": 63.9,
+    "checksPassedRate": 1
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "scenario": "product-search",
+  "label": "product-search",
+  "measuredAt": "2026-12-23T04:50:00.815Z",
+  "durationSeconds": 30,
+  "http": {
+    "requests": 7226,
+    "failureRate": 0,
+    "averageMs": 82.81913587046807,
+    "medianMs": 26.30705,
+    "p95Ms": 240.212175,
+    "maxMs": 636.5625,
+    "requestsPerSecond": 240.86666666666667,
+    "checksPassedRate": 1
+  }
+}

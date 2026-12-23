@@ -1,0 +1,10 @@
+{
+  "requests": 300,
+  "failureRate": 0,
+  "averageMs": 1265.572945666667,
+  "medianMs": 612.62715,
+  "p95Ms": 3688.1206700000002,
+  "maxMs": 4654.1487,
+  "requestsPerSecond": 10,
+  "checksPassedRate": 1
+}

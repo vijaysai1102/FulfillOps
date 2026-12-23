@@ -1,0 +1,16 @@
+{
+  "scenario": "product-retrieval",
+  "label": "product-retrieval-uncached-run-3",
+  "measuredAt": "2026-12-23T04:54:51.319Z",
+  "durationSeconds": 20,
+  "http": {
+    "requests": 8422,
+    "failureRate": 0,
+    "averageMs": 46.83642919734046,
+    "medianMs": 41.7665,
+    "p95Ms": 90.03054499999999,
+    "maxMs": 249.5682,
+    "requestsPerSecond": 421.1,
+    "checksPassedRate": 1
+  }
+}
