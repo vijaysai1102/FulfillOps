@@ -100,6 +100,97 @@ jobs:
       - if: failure()
         run: docker compose logs --tail 200
 
+  host-processes:
+    name: Services started by run-services.sh
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: "17", cache: maven}
+      - uses: actions/setup-node@v5
+        with: {node-version: "22"}
+      - name: Create local settings
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "DEMO_USER_PASSWORD=$(openssl rand -hex 16)"
+            echo "GRAFANA_ADMIN_PASSWORD=$(openssl rand -hex 16)"
+            echo "SEED_DEMO_DATA=true"
+          } > .env
+      - run: ./mvnw -B -ntp -DskipTests install
+      - run: docker compose up --detach --wait postgres redis kafka
+      - run: ./scripts/run-services.sh start
+      - name: Process orders
+        run: node --env-file=.env scripts/seed-demo.mjs 10
+      - name: Stop the services and check that none is left
+        run: |
+          ./scripts/run-services.sh stop
+          timeout 60 sh -c 'while pgrep -f "[-]service.jar|[a]pi-gateway.jar"; do sleep 1; done'
+      - if: failure()
+        run: tail -n 60 target/run/*.log
+
+  kubernetes:
+    name: Deployment to a Kubernetes cluster
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      INGRESS_MANIFEST: https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.13.3/deploy/static/provider/cloud/deploy.yaml
+      APP_URL: http://fulfillops.localhost:3000
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: "22"}
+      - name: Create settings for this run
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "DEMO_USER_PASSWORD=$(openssl rand -hex 16)"
+            echo "GRAFANA_ADMIN_PASSWORD=unused"
+          } > .env
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt.pem
+      - run: docker compose build
+      - name: Create the cluster and load the images
+        run: |
+          kind create cluster --wait 120s
+          kind load docker-image fulfillops/{api-gateway,identity-service,catalog-service,inventory-service,order-service,fulfillment-service,frontend}:local
+      - name: Install the ingress controller
+        run: |
+          kubectl apply -f "$INGRESS_MANIFEST"
+          kubectl -n ingress-nginx rollout status deployment/ingress-nginx-controller --timeout=180s
+      - name: Deploy
+        run: |
+          source .env
+          kubectl apply -f infrastructure/kubernetes/base/namespace.yaml
+          kubectl -n fulfillops create secret generic platform-secrets \
+            --from-literal=POSTGRES_PASSWORD="$POSTGRES_PASSWORD" --from-literal=DB_PASSWORD="$POSTGRES_PASSWORD" \
+            --from-literal=DEMO_USER_PASSWORD="$DEMO_USER_PASSWORD" --from-file=JWT_PRIVATE_KEY=jwt.pem
+          kubectl apply -k infrastructure/kubernetes/local
+          for name in postgres kafka redis; do kubectl -n fulfillops rollout status "statefulset/$name" --timeout=240s; done
+          for name in $(kubectl -n fulfillops get deployments -o name); do
+            kubectl -n fulfillops rollout status "$name" --timeout=300s
+          done
+      - name: Open the ingress on port 3000
+        run: |
+          echo "127.0.0.1 fulfillops.localhost" | sudo tee -a /etc/hosts
+          kubectl -n ingress-nginx port-forward service/ingress-nginx-controller 3000:80 > port-forward.log 2>&1 &
+          timeout 60 sh -c 'until curl -sf "$APP_URL" | grep -q "<title>FulfillOps"; do sleep 1; done'
+      - name: Process orders through the ingress
+        run: API_URL="$APP_URL/api/v1" node --env-file=.env scripts/seed-demo.mjs 10
+      - name: Browser tests
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          node --env-file=../.env node_modules/@playwright/test/cli.js test
+      - name: Cluster state
+        if: always()
+        run: kubectl -n fulfillops get pods,ingress
+      - if: failure()
+        run: |
+          kubectl -n fulfillops get events --sort-by=.lastTimestamp | tail -40
+          for name in $(kubectl -n fulfillops get pods -o name); do echo "== $name"; kubectl -n fulfillops logs "$name" --tail 40 || true; done
+
   manifests:
     name: Kubernetes manifests and alert rules
     runs-on: ubuntu-latest
