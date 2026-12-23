@@ -1,0 +1,20 @@
+# For kind or Docker Desktop: one replica each, demo data, and single-node backing services.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: fulfillops
+resources:
+  - ../base
+  - postgres.yaml
+  - kafka.yaml
+  - redis.yaml
+configMapGenerator:
+  - name: postgres-init
+    files:
+      - 10-create-databases.sh=create-databases.sh
+patches:
+  - target: {kind: Deployment}
+    patch: |-
+      - {op: replace, path: /spec/replicas, value: 1}
+  - target: {kind: ConfigMap, name: platform-config}
+    patch: |-
+      - {op: replace, path: /data/SEED_DEMO_DATA, value: "true"}

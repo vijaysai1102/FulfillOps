@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: platform-config
+data:
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60 -Xss512k"
+  DB_HOST: postgres
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  REDIS_HOST: redis
+  JWKS_URI: http://identity-service:8081/.well-known/jwks.json
+  CATALOG_BASE_URL: http://catalog-service:8082
+  IDENTITY_URL: http://identity-service:8081
+  CATALOG_URL: http://catalog-service:8082
+  INVENTORY_URL: http://inventory-service:8083
+  ORDER_URL: http://order-service:8084
+  FULFILLMENT_URL: http://fulfillment-service:8085
+  SEED_DEMO_DATA: "false"

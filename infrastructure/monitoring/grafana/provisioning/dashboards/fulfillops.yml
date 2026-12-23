@@ -1,0 +1,5 @@
+apiVersion: 1
+providers:
+  - name: FulfillOps
+    type: file
+    options: {path: /var/lib/grafana/dashboards}

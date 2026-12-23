@@ -1,0 +1,16 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: fulfillops
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: fulfillops.localhost
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend: {service: {name: api-gateway, port: {name: http}}}
+          - path: /
+            pathType: Prefix
+            backend: {service: {name: frontend, port: {name: http}}}

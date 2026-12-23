@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: fulfillops
+resources:
+  - namespace.yaml
+  - config.yaml
+  - api-gateway.yaml
+  - identity-service.yaml
+  - catalog-service.yaml
+  - inventory-service.yaml
+  - order-service.yaml
+  - fulfillment-service.yaml
+  - frontend.yaml
+  - ingress.yaml

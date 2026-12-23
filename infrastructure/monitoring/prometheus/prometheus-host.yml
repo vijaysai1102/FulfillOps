@@ -1,0 +1,17 @@
+# Scrapes services started with scripts/run-services. Set PROMETHEUS_CONFIG=prometheus-host.yml.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 15s
+rule_files:
+  - /etc/prometheus/alerts.yml
+scrape_configs:
+  - job_name: fulfillops
+    metrics_path: /actuator/prometheus
+    static_configs:
+    - targets:
+      - host.docker.internal:8080
+      - host.docker.internal:8081
+      - host.docker.internal:8082
+      - host.docker.internal:8083
+      - host.docker.internal:8084
+      - host.docker.internal:8085

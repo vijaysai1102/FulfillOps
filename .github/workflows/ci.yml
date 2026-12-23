@@ -1,0 +1,116 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (${{ matrix.module }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [platform-common, api-gateway, identity-service, catalog-service, inventory-service, order-service, fulfillment-service]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: "17", cache: maven}
+      - name: Install shared modules
+        run: ./mvnw -B -ntp -DskipTests -pl .,platform-common install
+      - name: Unit and integration tests
+        run: ./mvnw -B -ntp -pl ${{ matrix.module }} verify
+      - name: Coverage
+        run: node scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: reports-${{ matrix.module }}
+          path: |
+            ${{ matrix.module }}/target/surefire-reports
+            ${{ matrix.module }}/target/failsafe-reports
+            ${{ matrix.module }}/target/site/jacoco
+
+  end-to-end:
+    name: End-to-end order scenarios
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: "17", cache: maven}
+      - name: Package services
+        run: ./mvnw -B -ntp -DskipTests install
+      - name: Run scenarios
+        run: ./mvnw -B -ntp -pl e2e-tests verify
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with: {name: end-to-end-logs, path: e2e-tests/target/service-logs}
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run: {working-directory: frontend}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: "22", cache: npm, cache-dependency-path: frontend/package-lock.json}
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test:coverage
+      - run: npm run build
+
+  stack:
+    name: Docker images and full stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: "22"}
+      - name: Create local settings
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "DEMO_USER_PASSWORD=$(openssl rand -hex 16)"
+            echo "GRAFANA_ADMIN_PASSWORD=$(openssl rand -hex 16)"
+          } > .env
+      - run: docker compose --profile monitoring config --quiet
+      - run: docker compose build
+      - run: docker compose up --detach --wait --wait-timeout 300
+      - name: Process orders through the running stack
+        run: node --env-file=.env scripts/seed-demo.mjs 10
+      - name: Browser tests
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          node --env-file=../.env node_modules/@playwright/test/cli.js test
+        env: {APP_URL: "http://localhost:3000"}
+      - if: failure()
+        run: docker compose logs --tail 200
+
+  manifests:
+    name: Kubernetes manifests and alert rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate manifests
+        run: |
+          kubectl kustomize infrastructure/kubernetes/local > rendered.yaml
+          docker run --rm -i ghcr.io/yannh/kubeconform:v0.7.0 -strict -summary < rendered.yaml
+      - name: Validate alert rules
+        run: >
+          docker run --rm -v "$PWD/infrastructure/monitoring/prometheus:/rules:ro" --entrypoint promtool
+          prom/prometheus:v3.5.0 check rules /rules/alerts.yml
