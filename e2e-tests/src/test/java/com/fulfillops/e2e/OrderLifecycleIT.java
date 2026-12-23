@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.AfterAll;
@@ -125,10 +126,11 @@ class OrderLifecycleIT {
         ServiceProcess inventory = PLATFORM.service("inventory");
 
         List<String> firstHalf = placeOrders(product, orderCount / 2);
-        inventory.kill();
-        List<String> secondHalf = placeOrders(product, orderCount / 2);
-        assertThat(customer.get("/orders/" + secondHalf.get(0)).required("status").asText()).isEqualTo("RESERVING_INVENTORY");
-        inventory.start().awaitReady();
+        List<String> secondHalf = whileCrashed(inventory, () -> {
+            List<String> orders = placeOrders(product, orderCount / 2);
+            assertThat(customer.get("/orders/" + orders.get(0)).required("status").asText()).isEqualTo("RESERVING_INVENTORY");
+            return orders;
+        });
 
         firstHalf.forEach(orderId -> awaitStatus(orderId, "CONFIRMED"));
         secondHalf.forEach(orderId -> awaitStatus(orderId, "CONFIRMED"));
@@ -138,15 +140,25 @@ class OrderLifecycleIT {
     @Test
     void createsMissedShipmentsWhenFulfillmentRestarts() {
         JsonNode product = product("drill");
-        ServiceProcess fulfillment = PLATFORM.service("fulfillment");
-        fulfillment.kill();
-        String orderId = placeOrder(product, 1);
-        awaitStatus(orderId, "CONFIRMED");
 
-        fulfillment.start().awaitReady();
+        String orderId = whileCrashed(PLATFORM.service("fulfillment"), () -> {
+            String order = placeOrder(product, 1);
+            awaitStatus(order, "CONFIRMED");
+            return order;
+        });
 
         assertThat(awaitShipment(orderId)).isNotBlank();
         assertThat(shipmentsOf(orderId).required("totalItems").asInt()).isEqualTo(1);
+    }
+
+    /** Always starts the service again, so a failure here cannot break the other tests. */
+    private static <T> T whileCrashed(ServiceProcess service, Supplier<T> action) {
+        service.kill();
+        try {
+            return action.get();
+        } finally {
+            service.start().awaitReady();
+        }
     }
 
     private static JsonNode product(String search) {
