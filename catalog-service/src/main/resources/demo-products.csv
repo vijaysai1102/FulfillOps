@@ -1,0 +1,37 @@
+sku,name,category,price,description
+WHE-PLTJ-01,Manual Pallet Jack 2.5T,Warehouse Equipment,389.00,Built for daily use on the warehouse floor
+WHE-HNDT-02,Folding Hand Truck,Warehouse Equipment,119.50,Built for daily use on the warehouse floor
+WHE-SHLV-03,Steel Shelving Unit 5-Tier,Warehouse Equipment,164.00,Built for daily use on the warehouse floor
+WHE-LADR-04,Rolling Safety Ladder,Warehouse Equipment,512.00,Built for daily use on the warehouse floor
+WHE-DOCK-05,Aluminum Dock Plate,Warehouse Equipment,438.75,Built for daily use on the warehouse floor
+WHE-BINS-06,Stackable Storage Bin 12-Pack,Warehouse Equipment,86.40,Built for daily use on the warehouse floor
+PKG-CRTN-01,Corrugated Carton Medium 25-Pack,Packaging,42.50,Bulk packaging for outbound shipments
+PKG-TAPE-02,Packing Tape 36-Roll Case,Packaging,68.90,Bulk packaging for outbound shipments
+PKG-WRAP-03,Stretch Wrap Film 4-Pack,Packaging,57.25,Bulk packaging for outbound shipments
+PKG-MAIL-04,Padded Mailer 100-Pack,Packaging,39.99,Bulk packaging for outbound shipments
+PKG-VOID-05,Recycled Void Fill 20 kg,Packaging,33.00,Bulk packaging for outbound shipments
+PKG-LABL-06,Thermal Shipping Labels 4000,Packaging,74.80,Bulk packaging for outbound shipments
+SAF-HELM-01,Vented Hard Hat,Safety,24.95,Protective equipment for warehouse staff
+SAF-VEST-02,High-Visibility Vest 10-Pack,Safety,61.00,Protective equipment for warehouse staff
+SAF-GLOV-03,Cut-Resistant Gloves 12 Pairs,Safety,48.60,Protective equipment for warehouse staff
+SAF-GOGL-04,Anti-Fog Safety Goggles,Safety,13.75,Protective equipment for warehouse staff
+SAF-FAID-05,Workplace First Aid Kit,Safety,89.00,Protective equipment for warehouse staff
+SAF-CONE-06,Traffic Cone 6-Pack,Safety,72.30,Protective equipment for warehouse staff
+ELC-SCAN-01,Rugged Barcode Scanner,Electronics,274.00,Devices for scanning, labelling and weighing
+ELC-PRNT-02,Thermal Label Printer,Electronics,329.00,Devices for scanning, labelling and weighing
+ELC-TABL-03,Industrial Tablet 10 inch,Electronics,748.00,Devices for scanning, labelling and weighing
+ELC-BATT-04,Scanner Battery Pack,Electronics,46.50,Devices for scanning, labelling and weighing
+ELC-WIFI-05,Industrial Access Point,Electronics,215.00,Devices for scanning, labelling and weighing
+ELC-SCAL-06,Bench Scale 60 kg,Electronics,186.25,Devices for scanning, labelling and weighing
+OFC-PAPR-01,Copy Paper 10-Ream Case,Office Supplies,52.75,Supplies for dispatch and back-office teams
+OFC-PENS-02,Ballpoint Pens 60-Pack,Office Supplies,14.20,Supplies for dispatch and back-office teams
+OFC-CHAR-03,Ergonomic Task Chair,Office Supplies,238.00,Supplies for dispatch and back-office teams
+OFC-DESK-04,Height-Adjustable Desk,Office Supplies,465.00,Supplies for dispatch and back-office teams
+OFC-WHTB-05,Magnetic Whiteboard 120x90,Office Supplies,97.50,Supplies for dispatch and back-office teams
+OFC-SHRD-06,Cross-Cut Shredder,Office Supplies,142.00,Supplies for dispatch and back-office teams
+MNT-DRIL-01,Cordless Drill Kit 18V,Maintenance,159.00,Tools and consumables for facility upkeep
+MNT-TOOL-02,Mechanic Tool Set 145-Piece,Maintenance,198.40,Tools and consumables for facility upkeep
+MNT-LUBE-03,Multi-Purpose Lubricant 12-Pack,Maintenance,64.00,Tools and consumables for facility upkeep
+MNT-VACM-04,Wet/Dry Vacuum 45 L,Maintenance,176.90,Tools and consumables for facility upkeep
+MNT-LEDL-05,LED High Bay Light,Maintenance,112.00,Tools and consumables for facility upkeep
+MNT-FLTR-06,HVAC Filter 6-Pack,Maintenance,58.35,Tools and consumables for facility upkeep
