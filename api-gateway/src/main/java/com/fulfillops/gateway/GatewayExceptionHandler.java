@@ -1,5 +1,6 @@
 package com.fulfillops.gateway;
 
+import io.github.resilience4j.bulkhead.BulkheadFullException;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import java.net.ConnectException;
 import java.net.UnknownHostException;
@@ -50,7 +51,7 @@ public class GatewayExceptionHandler implements ErrorWebExceptionHandler {
     private static HttpStatusCode resolveStatus(Throwable failure) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
             if (cause instanceof ConnectException || cause instanceof UnknownHostException
-                    || cause instanceof CallNotPermittedException) {
+                    || cause instanceof CallNotPermittedException || cause instanceof BulkheadFullException) {
                 return HttpStatus.SERVICE_UNAVAILABLE;
             }
             if (cause instanceof TimeoutException) {

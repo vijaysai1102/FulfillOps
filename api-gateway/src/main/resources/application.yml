@@ -82,6 +82,13 @@ resilience4j:
         failure-rate-threshold: 50
         wait-duration-in-open-state: 10s
         permitted-number-of-calls-in-half-open-state: 3
+        # A call that the gateway itself refused says nothing about the health of the service.
+        ignore-exceptions: io.github.resilience4j.bulkhead.BulkheadFullException
+  bulkhead:
+    configs:
+      default:
+        # Concurrent calls per service. The library default of 25 is reached by an ordinary traffic spike.
+        max-concurrent-calls: ${MAX_CONCURRENT_CALLS_PER_SERVICE:200}
   timelimiter:
     configs:
       default:

@@ -8,14 +8,17 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
@@ -23,13 +26,21 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import org.springframework.web.reactive.function.client.WebClient;
 import org.testcontainers.containers.GenericContainer;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "logging.structured.format.console=", "fulfillops.rate-limit.auth-burst=3",
-        "fulfillops.rate-limit.auth-requests-per-second=1", "INVENTORY_URL=http://localhost:1"})
+        "fulfillops.rate-limit.auth-requests-per-second=1",
+        "resilience4j.bulkhead.configs.default.max-concurrent-calls=" + ApiGatewayIT.CONCURRENCY_LIMIT,
+        "INVENTORY_URL=http://127.0.0.1:1"})
 class ApiGatewayIT {
+
+    static final int CONCURRENCY_LIMIT = 5;
+    private static final int BURST_SIZE = 40;
+    private static final long SLOW_RESPONSE_MILLIS = 500;
 
     private static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
     private static final AtomicReference<String> RECEIVED_CORRELATION_ID = new AtomicReference<>();
@@ -37,6 +48,8 @@ class ApiGatewayIT {
 
     @Autowired
     private WebTestClient client;
+    @LocalServerPort
+    private int port;
     @MockitoBean
     private ReactiveJwtDecoder jwtDecoder;
 
@@ -91,6 +104,21 @@ class ApiGatewayIT {
     }
 
     @Test
+    void burstAboveTheConcurrencyLimitDoesNotOpenTheCircuit() {
+        List<Integer> statuses = Flux.range(0, BURST_SIZE).flatMap(request -> shipmentStatus("?slow"), BURST_SIZE)
+                .collectList().block(Duration.ofSeconds(20));
+
+        assertThat(statuses).contains(200, 503).containsOnly(200, 503);
+        assertThat(shipmentStatus("").block(Duration.ofSeconds(5))).isEqualTo(200);
+    }
+
+    private Mono<Integer> shipmentStatus(String query) {
+        return WebClient.create("http://localhost:" + port).get().uri("/api/v1/shipments" + query)
+                .headers(headers -> headers.setBearerAuth("customer"))
+                .exchangeToMono(response -> response.releaseBody().thenReturn(response.statusCode().value()));
+    }
+
+    @Test
     void reportsUnknownPath() {
         client.get().uri("/api/v1/unknown").headers(headers -> headers.setBearerAuth("customer")).exchange()
                 .expectStatus().isNotFound().expectBody().jsonPath("$.code").isEqualTo("NOT_FOUND");
@@ -126,6 +154,9 @@ class ApiGatewayIT {
             server.createContext("/", exchange -> {
                 RECEIVED_CORRELATION_ID.set(exchange.getRequestHeaders().getFirst("X-Correlation-Id"));
                 String path = exchange.getRequestURI().getPath();
+                if ("slow".equals(exchange.getRequestURI().getQuery())) {
+                    pause();
+                }
                 byte[] body = (path.startsWith("/actuator") ? "{\"status\":\"UP\"}" : "{\"path\":\"" + path + "\"}")
                         .getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().add("Content-Type", "application/json");
@@ -133,10 +164,19 @@ class ApiGatewayIT {
                 exchange.getResponseBody().write(body);
                 exchange.close();
             });
+            server.setExecutor(Executors.newCachedThreadPool());
             server.start();
             return server;
         } catch (IOException exception) {
             throw new IllegalStateException(exception);
+        }
+    }
+
+    private static void pause() {
+        try {
+            Thread.sleep(SLOW_RESPONSE_MILLIS);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
         }
     }
 }
