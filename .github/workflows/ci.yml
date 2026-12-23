@@ -30,7 +30,7 @@ jobs:
         run: ./mvnw -B -ntp -pl ${{ matrix.module }} verify
       - name: Coverage
         run: node scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: reports-${{ matrix.module }}
@@ -51,7 +51,7 @@ jobs:
         run: ./mvnw -B -ntp -DskipTests install
       - name: Run scenarios
         run: ./mvnw -B -ntp -pl e2e-tests verify
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: failure()
         with: {name: end-to-end-logs, path: e2e-tests/target/service-logs}
 
@@ -174,7 +174,7 @@ jobs:
         run: |
           echo "127.0.0.1 fulfillops.localhost" | sudo tee -a /etc/hosts
           kubectl -n ingress-nginx port-forward service/ingress-nginx-controller 3000:80 > port-forward.log 2>&1 &
-          timeout 60 sh -c 'until curl -sf "$APP_URL" | grep -q "<title>FulfillOps"; do sleep 1; done'
+          curl -sf --retry 60 --retry-delay 1 --retry-all-errors "$APP_URL" | grep "<title>FulfillOps"
       - name: Process orders through the ingress
         run: API_URL="$APP_URL/api/v1" node --env-file=.env scripts/seed-demo.mjs 10
       - name: Browser tests

@@ -1,5 +1,7 @@
 # FulfillOps
 
+[![CI](https://github.com/vijaysai1102/FulfillOps/actions/workflows/ci.yml/badge.svg)](https://github.com/vijaysai1102/FulfillOps/actions/workflows/ci.yml)
+
 [Architecture](docs/architecture.md) · [Event contracts](docs/event-contracts.md) · [Operations](docs/operations.md) · [Deployment](docs/deployment.md) · [Performance](docs/performance-results.md) · [Status](IMPLEMENTATION_STATUS.md)
 
 FulfillOps manages orders, stock and shipments across several warehouses. Six Spring Boot services work together through
@@ -177,6 +179,6 @@ Measured on one laptop. Conditions, all runs and problems found are in [docs/per
 - If a reservation expires at the same moment as its order is confirmed and shipped, the stock needs a manual correction.
 - `OrderCreated` and `LowStockDetected` are published, but no service consumes them yet.
 - Compose and the local Kubernetes overlay run one Kafka broker and the `kafka-native` image, which is meant for development.
-- The Kubernetes manifests are validated against the schema but were never deployed. The GitHub Actions workflow is
-  linted but has not run, because the repository has no remote yet.
+- CI deploys the Kubernetes manifests to a temporary single-node cluster with one replica per service. They have not run
+  on a cloud cluster or with several replicas.
 - Prometheus evaluates the alert rules, but no Alertmanager sends them anywhere.

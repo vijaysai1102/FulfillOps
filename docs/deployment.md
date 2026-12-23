@@ -3,8 +3,9 @@
 ## Kubernetes
 
 The manifests are in `infrastructure/kubernetes`. `base` contains the services and the dashboard. `local` adds single-node
-PostgreSQL, Kafka and Redis for a test cluster. The manifests pass schema validation. They have **not** been deployed to a
-real cluster as part of this project.
+PostgreSQL, Kafka and Redis for a test cluster. On every push, CI deploys them to a temporary
+[kind](https://kind.sigs.k8s.io) cluster, places orders through the ingress and runs the browser tests. That cluster has one
+node and one replica per service. They have **not** been deployed to a cloud cluster or tested with several replicas.
 
 ```shell
 docker compose build

@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 22 December 2026. Tickets are described in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+Last updated: 23 December 2026. Tickets are described in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 | Phase | Tickets | State | How it was checked |
 |---|---|---|---|
@@ -10,7 +10,7 @@ Last updated: 22 December 2026. Tickets are described in [docs/IMPLEMENTATION_PL
 | 4 Fulfillment | FO-14 to FO-16 | Done | Integration tests |
 | 5 Dashboard | FO-17 to FO-19 | Done | 25 component tests, 3 browser journeys against the running services |
 | 6 End-to-end tests | FO-20 to FO-22 | Done | 7 scenarios with real processes, including two crashes |
-| 7 Operations | FO-23 to FO-26 | Partly verified, see below | See below |
+| 7 Operations | FO-23 to FO-26 | Done | Live monitoring check, full Docker stack, and CI, see below |
 | 8 Evidence and documentation | FO-27 to FO-29 | Done | Raw results in `load-tests/results` |
 
 ## Full stack in Docker
@@ -19,12 +19,22 @@ Checked with a Docker memory limit of 4 GB: all twelve containers start, includi
 browser journeys pass, 20 further orders were confirmed, Prometheus reaches all six services and every dashboard query
 succeeds. With a limit of 2 GB the same stack swapped and requests timed out.
 
-## What is not fully verified
+## Checked in GitHub Actions
 
-| Item | Checked | Not checked |
-|---|---|---|
-| Kubernetes | All 24 objects pass strict schema validation | Deployment to a cluster |
-| GitHub Actions | `actionlint` reports no problems | An actual run. The repository has no remote |
-| `scripts/run-services.sh` | Syntax only | Written for macOS and Linux, never executed |
+Every push runs 13 jobs. The first run on 23 December 2026 (UTC) passed completely.
+
+| Item | What CI does |
+|---|---|
+| Tests | Runs the backend, end-to-end and dashboard suites |
+| Docker | Builds all images, starts the stack, places orders and runs the browser journeys |
+| Kubernetes | Deploys to a temporary kind cluster, places orders through the ingress and runs the browser journeys |
+| `scripts/run-services.sh` | Starts the services on Linux, places orders and stops them |
+
+## What is not verified
+
+| Item | Not checked |
+|---|---|
+| Kubernetes | A cloud cluster, and more than one replica per service |
+| `scripts/run-services.sh` | macOS. It has only run on Linux |
 
 Known functional limitations are listed in the [README](README.md#known-limitations).

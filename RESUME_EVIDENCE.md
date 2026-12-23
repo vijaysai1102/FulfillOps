@@ -13,6 +13,7 @@ checked before it is used.
 | Databases | 5 PostgreSQL databases, one per stateful service | `infrastructure/docker/postgres` |
 | Automated tests | 152: 117 backend, 7 end-to-end, 25 dashboard, 3 browser | README, section Test |
 | Backend coverage | 92.1% lines, 76.9% branches | `scripts/coverage-summary.mjs` |
+| CI pipeline | 13 jobs: all test suites, the full Docker stack, and a deployment to a temporary Kubernetes cluster | [Actions](https://github.com/vijaysai1102/FulfillOps/actions) |
 | Dashboard coverage | 66.4% lines, 57.2% branches | `npm run test:coverage` |
 
 ## Benchmarks
@@ -29,7 +30,7 @@ Measured on one laptop. See [docs/performance-results.md](docs/performance-resul
 ## Technology
 
 Java 17, Spring Boot 3.5, Spring Cloud Gateway, Spring Security, Spring Data JPA, Resilience4j, PostgreSQL, Flyway, Kafka,
-Redis, React, TypeScript, Tailwind CSS, Docker, Kubernetes manifests, GitHub Actions, JUnit 5, Testcontainers,
+Redis, React, TypeScript, Tailwind CSS, Docker, Kubernetes, GitHub Actions, JUnit 5, Testcontainers,
 Playwright, k6, Prometheus, Grafana.
 
 ## Resume bullets
@@ -47,7 +48,8 @@ Playwright, k6, Prometheus, Grafana.
 
 - **Production use or production scale.** All results come from one laptop with synthetic data.
 - **Exactly-once delivery.** Delivery is at least once, and processing is idempotent.
-- **A Kubernetes deployment or a passing CI pipeline.** The manifests and the workflow were validated but never run.
+- **Kubernetes in production.** CI deploys to a temporary single-node cluster with one replica per service. No cloud
+  cluster was used, and running several replicas was not tested.
 - **A high order rate.** On this laptop, about 20 orders per second was the limit, and confirmation took 1 to 9 seconds
   on average at that rate.
 
