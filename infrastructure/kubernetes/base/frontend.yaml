@@ -18,6 +18,9 @@ spec:
       containers:
         - name: frontend
           image: fulfillops/frontend:local
+          env:
+            # nginx does not use the DNS search list, so the short service name would not resolve.
+            - {name: GATEWAY_URL, value: "http://api-gateway.fulfillops.svc.cluster.local:8080"}
           ports:
             - {name: http, containerPort: 8080}
           livenessProbe:
