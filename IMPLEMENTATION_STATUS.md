@@ -13,14 +13,18 @@ Last updated: 22 December 2026. Tickets are described in [docs/IMPLEMENTATION_PL
 | 7 Operations | FO-23 to FO-26 | Partly verified, see below | See below |
 | 8 Evidence and documentation | FO-27 to FO-29 | Done | Raw results in `load-tests/results` |
 
+## Full stack in Docker
+
+Checked with a Docker memory limit of 4 GB: all twelve containers start, including Prometheus and Grafana. The three
+browser journeys pass, 20 further orders were confirmed, Prometheus reaches all six services and every dashboard query
+succeeds. With a limit of 2 GB the same stack swapped and requests timed out.
+
 ## What is not fully verified
 
 | Item | Checked | Not checked |
 |---|---|---|
-| Full stack in Docker Compose | All seven images build. All ten containers became healthy | An order flow with everything in Docker. With the 2 GB limit of the development machine the VM swapped and requests timed out. The browser journeys passed with the dashboard image in Docker and the services on the host |
 | Kubernetes | All 24 objects pass strict schema validation | Deployment to a cluster |
 | GitHub Actions | `actionlint` reports no problems | An actual run. The repository has no remote |
-| `scripts/run-services.sh` | Nothing | Written for macOS and Linux, never executed |
-| Grafana | All panels of both dashboards query Prometheus successfully with the services on the host | Scraping the services inside Compose |
+| `scripts/run-services.sh` | Syntax only | Written for macOS and Linux, never executed |
 
 Known functional limitations are listed in the [README](README.md#known-limitations).

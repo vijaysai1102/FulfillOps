@@ -2,7 +2,7 @@ name: fulfillops
 
 x-service: &service
   restart: unless-stopped
-  mem_limit: ${SERVICE_MEMORY:-320m}
+  mem_limit: ${SERVICE_MEMORY:-384m}
   depends_on: &backing-services
     postgres: {condition: service_healthy}
     kafka: {condition: service_healthy}
