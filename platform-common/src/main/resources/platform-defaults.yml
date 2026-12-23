@@ -36,6 +36,8 @@ spring:
       group-id: ${spring.application.name}
       auto-offset-reset: earliest
       enable-auto-commit: false
+      # Fetched records no longer count as lag, so large polls would hide a backlog.
+      max-poll-records: 10
       properties:
         # Finds topics that are created after the consumer has started.
         metadata.max.age.ms: 10000
