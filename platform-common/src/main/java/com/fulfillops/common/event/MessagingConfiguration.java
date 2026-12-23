@@ -42,6 +42,11 @@ public class MessagingConfiguration {
     }
 
     @Bean
+    TopicInitializer topicInitializer(KafkaAdmin kafkaAdmin) {
+        return new TopicInitializer(kafkaAdmin);
+    }
+
+    @Bean
     EventPublisher eventPublisher(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper) {
         return new EventPublisher(jdbcTemplate, objectMapper);
     }

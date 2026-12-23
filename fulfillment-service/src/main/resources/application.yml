@@ -5,7 +5,7 @@ spring:
     import: classpath:platform-defaults.yml
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:fulfillment_db}
-    username: ${DB_USER:fulfillops}
+    username: ${DB_USER:fulfillment_user}
     password: ${DB_PASSWORD:fulfillops}
 server:
   port: ${SERVER_PORT:8085}

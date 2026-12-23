@@ -18,6 +18,13 @@ spring:
           jwk-set-uri: ${JWKS_URI:http://localhost:8081/.well-known/jwks.json}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    admin:
+      # TopicInitializer creates topics with retries instead.
+      auto-create: false
+      operation-timeout: 5s
+      properties:
+        request.timeout.ms: 4000
+        default.api.timeout.ms: 5000
     producer:
       acks: all
       properties:
@@ -29,8 +36,16 @@ spring:
       group-id: ${spring.application.name}
       auto-offset-reset: earliest
       enable-auto-commit: false
+      properties:
+        # Finds topics that are created after the consumer has started.
+        metadata.max.age.ms: 10000
     listener:
       ack-mode: record
+  task:
+    scheduling:
+      pool:
+        # Keeps a slow job from delaying the outbox relay.
+        size: 4
   jackson:
     default-property-inclusion: non_null
 server:
