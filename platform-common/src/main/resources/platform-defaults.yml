@@ -39,6 +39,9 @@ spring:
       properties:
         # Finds topics that are created after the consumer has started.
         metadata.max.age.ms: 10000
+        # Kafka hands over the partitions of a crashed instance after this time. The default is 45 seconds.
+        session.timeout.ms: 10000
+        heartbeat.interval.ms: 3000
     listener:
       ack-mode: record
   task:
@@ -73,6 +76,8 @@ management:
     distribution:
       percentiles-histogram:
         http.server.requests: true
+        fulfillops.events.delay: true
+        fulfillops.orders.confirmation.time: true
 logging:
   structured:
     format:
